@@ -38,13 +38,27 @@ class ReadLineBenchmark {
         }.channel
     }
 
+    private fun lineEnding(): LineEnding = when (lineEnding) {
+        LINE_ENDING_DEFAULT -> LineEnding.Default
+        LINE_ENDING_LENIENT -> LineEnding.Lenient
+        else -> error("Unknown line ending mode: $lineEnding")
+    }
+
     @Benchmark
     fun readLine() = runBlocking {
-        val lineEnding = when(lineEnding) {
-            LINE_ENDING_DEFAULT -> LineEnding.Default
-            LINE_ENDING_LENIENT -> LineEnding.Lenient
-            else -> error("Unknown line ending mode: $lineEnding")
+        val lineEnding = lineEnding()
+        var count = 0
+
+        while (channel.readLine(lineEnding) != null) {
+            count++
         }
+
+        count
+    }
+
+    @Benchmark
+    fun readLineStrictTo() = runBlocking {
+        val lineEnding = lineEnding()
         val out = StringBuilder()
         var count = 0
 
