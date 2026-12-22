@@ -87,13 +87,13 @@ internal fun Application.benchmarks() {
                 call.respond("${content.size}")
             }
 
-            /**
-             * Upload file.
-             */
+            /** Echo any content. */
             post("/echo") {
                 val channel = call.request.receiveChannel()
+                val requestContentType = call.request.header(HttpHeaders.ContentType)
                 call.respond(
                     object : OutgoingContent.ReadChannelContent() {
+                        override val contentType: ContentType? = requestContentType?.let(ContentType::parse)
                         override fun readFrom(): ByteReadChannel = channel
                     }
                 )
