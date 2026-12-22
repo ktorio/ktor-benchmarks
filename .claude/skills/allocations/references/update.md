@@ -24,13 +24,14 @@ First, if testing against a locally-built Ktor version, publish it to Maven Loca
 
 The version being published is in `{ktor-repo}/VERSION`. To use a specific version string, pass `-Pversion=X.Y.Z-SNAPSHOT`.
 
-Then run the benchmarks from the ktor-benchmarks root:
+Then run the benchmarks from `allocation-benchmark/`, explicitly selecting `main` or the applicable `release/MAJOR.x` baseline. For example:
 
 ```bash
-./gradlew :allocation-benchmark:test
+# In the allocation-benchmark directory
+./gradlew allocationTests -PallocationBaseline=release/3.x
 ```
 
-This runs all allocation tests and writes new dumps to `allocation-benchmark/build/allocations/` (dumps are saved before assertions, so files are available even if the task fails). If the task fails due to a threshold exceeded, flag it to the user — it may indicate an unexpected regression alongside the intended improvement.
+This writes new dumps to `allocation-benchmark/build/allocations/` (dumps are saved before allocation assertions, so files are available even if those assertions fail). If the task fails due to a threshold exceeded, flag it to the user — it may indicate an unexpected regression alongside the intended improvement.
 
 ### Option B — Fetch from TeamCity CI
 
@@ -59,7 +60,7 @@ Use the returned build URL, target branch, allocation baseline, revisions, test 
 
 ## Step 2 — Compute diff
 
-Both options place new dumps in `build/allocations/`, so always run from the ktor-benchmarks root. Set `BASELINE` to `main` or the applicable `release/MAJOR.x` from Step 1:
+Both options place new dumps in `allocation-benchmark/build/allocations/`. Run the following analysis from the ktor-benchmarks root. Set `BASELINE` to `main` or the applicable `release/MAJOR.x` from Step 1:
 
 ```bash
 ANALYSIS_DIR=allocation-benchmark/build/allocation-analysis
