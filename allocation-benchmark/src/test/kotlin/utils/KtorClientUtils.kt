@@ -22,7 +22,10 @@ private const val HTTP2_TEST_SERVER_PORT = 8444
 fun client(engine: String, configure: HttpClientConfig<*>.() -> Unit = {}): HttpClient {
     val engineFactory: HttpClientEngineFactory<*> = when (engine.lowercase()) {
         "cio" -> CIO
-        "apache" -> Apache5
+        "apache" -> Apache5.config {
+            // Let ContentEncoding handle decompression consistently across engines.
+            customizeRequest { setContentCompressionEnabled(false) }
+        }
         "okhttp" -> OkHttp
         "java" -> Java
         else -> error("Unknown engine: $engine")
@@ -44,7 +47,11 @@ fun http2Client(engine: String, configure: HttpClientConfig<*>.() -> Unit = {}):
     return when (engine.lowercase()) {
         "apache" -> HttpClient(Apache5) {
             http2Defaults()
-            engine { sslContext = trustAllSslContext }
+            engine {
+                sslContext = trustAllSslContext
+                // Let ContentEncoding handle decompression consistently across engines.
+                customizeRequest { setContentCompressionEnabled(false) }
+            }
             configure()
         }
 

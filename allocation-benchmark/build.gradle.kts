@@ -20,6 +20,8 @@ dependencies {
     implementation(libs.ktor.server.jetty.jakarta)
     implementation(libs.ktor.server.cio)
     implementation(libs.ktor.server.tomcat.jakarta)
+    implementation(libs.ktor.server.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.ktor.network.tls.certificates)
     implementation(libs.logback.classic)
 
@@ -28,6 +30,8 @@ dependencies {
     testImplementation(libs.ktor.client.apache)
     testImplementation(libs.ktor.client.okhttp)
     testImplementation(libs.ktor.client.java)
+    testImplementation(libs.ktor.client.content.negotiation)
+    testImplementation(libs.ktor.client.encoding)
 
     testImplementation(kotlin("test"))
     testImplementation(libs.junit.jupiter)

@@ -1,12 +1,15 @@
 package benchmarks
 
 import io.ktor.http.*
+import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
 import io.ktor.server.cio.*
 import io.ktor.server.engine.*
 import io.ktor.server.http.content.*
 import io.ktor.server.jetty.jakarta.*
 import io.ktor.server.netty.*
+import io.ktor.server.plugins.contentnegotiation.*
+import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.tomcat.jakarta.*
@@ -15,6 +18,7 @@ import org.apache.catalina.LifecycleListener
 import org.apache.catalina.startup.Tomcat
 import org.apache.coyote.http11.AbstractHttp11Protocol
 import org.apache.coyote.http2.Http2Protocol
+import samples.JsonMessage
 import java.util.*
 
 const val HTTP2_SERVER_PORT = 8443
@@ -25,6 +29,14 @@ fun Application.main() {
 
         get("/hello") {
             call.respondText("Hello, World!")
+        }
+
+        route("/json") {
+            install(ContentNegotiation) { json() }
+
+            post {
+                call.respond(call.receive<JsonMessage>())
+            }
         }
 
         get("clear") {

@@ -18,7 +18,7 @@ Keep the raw delta in reports even when it matches a known artifact. Investigate
 
 ## OkHttp segment-pool hit rate
 
-**Usually visible in:** `client/streamingResponse[OkHttp]` and `client/helloWorld[OkHttp]`, occasionally other OkHttp scenarios.
+**Usually visible in:** `client/helloWorld[OkHttp]`, occasionally other OkHttp scenarios.
 
 **Cause:** scheduler timing changes whether Okio segments and their backing arrays are reused or newly allocated. This appears in both response-body copying and request URL parsing.
 
@@ -58,7 +58,7 @@ Keep the raw delta in reports even when it matches a known artifact. Investigate
 
 Investigate as a regression when the increase comes from another stack, includes new allocation types, or does not satisfy the applicable pattern above.
 
-The configured bounds for `client/streamingResponse[OkHttp] / OkHttpEngine.kt` and `client/helloWorld[OkHttp] / OkHttpEngine.kt` are stored in `allocations/tolerances.json`. The bounds are assertion policy, not permission to skip the call-site checks.
+The configured bound for `client/helloWorld[OkHttp] / OkHttpEngine.kt` is stored in `allocations/tolerances.json`. Bounds are assertion policy, not permission to skip the call-site checks.
 
 ## `ByteChannel` suspension-path redistribution
 
@@ -84,7 +84,7 @@ A net `ByteChannel.kt` delta by itself is not enough. A new caller, a new contin
 
 ## CIO socket-read and selector cadence
 
-**Usually visible in:** `client/fileResponse[CIO]`, `client/gzipResponse[CIO]`, and `client/streamingResponse[CIO]`.
+**Usually visible in:** `client/fileResponse[CIO]`, `client/gzipDecodedResponse[CIO]`, and `client/streamingRoundTrip[CIO]`.
 
 **Cause:** socket readiness and coroutine scheduling change the number of read, flush, and selector resumptions needed to consume the same response.
 
@@ -111,7 +111,7 @@ Do not attribute a CIO delta to this artifact merely because several CIO files c
 
 ## Apache response-queue segment boundaries
 
-**Usually visible in:** `client/gzipResponse[Apache]` and `client/streamingResponse[Apache]`.
+**Usually visible in:** `client/gzipDecodedResponse[Apache]` and `client/streamingRoundTrip[Apache]`.
 
 **Cause:** producer/consumer timing changes whether `ApacheResponseConsumer`'s coroutine channel crosses an internal queue-segment boundary.
 
