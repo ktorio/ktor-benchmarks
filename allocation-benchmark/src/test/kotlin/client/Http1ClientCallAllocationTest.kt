@@ -1,6 +1,9 @@
-package benchmarks
+package benchmarks.client
 
-import benchmarks.utils.http2Client
+import benchmarks.AllocationData
+import benchmarks.AllocationTracker
+import benchmarks.BaseAllocationTest
+import benchmarks.utils.client
 import benchmarks.utils.measureAllocations
 import io.ktor.client.*
 import io.ktor.client.plugins.compression.*
@@ -13,11 +16,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import kotlin.test.assertEquals
 
-/**
- * Client allocation scenarios requested over HTTP/2 with TLS.
- * CIO is excluded, as its client doesn't support HTTP/2.
- */
-class Http2ClientCallAllocationTest : BaseAllocationTest() {
+class Http1ClientCallAllocationTest : BaseAllocationTest() {
 
     // Should be used only inside a runAllocationTest block
     private lateinit var client: HttpClient
@@ -28,30 +27,30 @@ class Http2ClientCallAllocationTest : BaseAllocationTest() {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["Apache", "OkHttp", "Java"])
+    @ValueSource(strings = ["CIO", "Apache", "OkHttp", "Java"])
     fun helloWorldFootprint(engine: String) {
-        runAllocationTest(engine, "client/http2/helloWorld[$engine]") {
+        runAllocationTest(engine, "client/helloWorld[$engine]") {
             val response = client.get("/benchmarks/hello")
-            response.assertHttp2Ok()
+            assertEquals(HttpStatusCode.OK, response.status)
             response.bodyAsText()
         }
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["Apache", "OkHttp", "Java"])
+    @ValueSource(strings = ["CIO", "Apache", "OkHttp", "Java"])
     fun fileResponseFootprint(engine: String) {
-        runAllocationTest(engine, "client/http2/fileResponse[$engine]") {
+        runAllocationTest(engine, "client/fileResponse[$engine]") {
             val response = client.get("/index.html")
-            response.assertHttp2Ok()
+            assertEquals(HttpStatusCode.OK, response.status)
             response.bodyAsText()
         }
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["Apache", "OkHttp", "Java"])
+    @ValueSource(strings = ["CIO", "Apache", "OkHttp", "Java"])
     fun streamingRoundTripFootprint(engine: String) {
         val chunk = ByteArray(16 * 1024) { it.toByte() }
-        runAllocationTest(engine, "client/http2/streamingRoundTrip[$engine]") {
+        runAllocationTest(engine, "client/streamingRoundTrip[$engine]") {
             client.preparePost("/benchmarks/echo") {
                 setBody(object : OutgoingContent.WriteChannelContent() {
                     override val contentType: ContentType = ContentType.Application.OctetStream
@@ -62,30 +61,25 @@ class Http2ClientCallAllocationTest : BaseAllocationTest() {
                     }
                 })
             }.execute { response ->
-                response.assertHttp2Ok()
+                assertEquals(HttpStatusCode.OK, response.status)
                 assertEquals(STREAM_SIZE.toLong(), response.bodyAsChannel().discard())
             }
         }
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["Apache", "OkHttp", "Java"])
+    @ValueSource(strings = ["CIO", "Apache", "OkHttp", "Java"])
     fun gzipDecodedResponseFootprint(engine: String) {
         configureClient {
             install(ContentEncoding) { gzip() }
         }
 
-        runAllocationTest(engine, "client/http2/gzipDecodedResponse[$engine]") {
+        runAllocationTest(engine, "client/gzipDecodedResponse[$engine]") {
             val response = client.get("/benchmarks/gzip?size=$TEST_FILE_SIZE")
-            response.assertHttp2Ok()
+            assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(listOf("gzip"), response.appliedDecoders)
             assertEquals(TEST_FILE_SIZE, response.bodyAsBytes().size)
         }
-    }
-
-    private fun HttpResponse.assertHttp2Ok() {
-        assertEquals(HttpStatusCode.OK, status)
-        assertEquals(HttpProtocolVersion.HTTP_2_0, version)
     }
 
     override suspend fun measureEngineRequest(
@@ -95,7 +89,7 @@ class Http2ClientCallAllocationTest : BaseAllocationTest() {
     ): AllocationData {
         return AllocationTracker.measureAllocations(
             count = requestCount,
-            prepare = { client = http2Client(engine, configureClient) },
+            prepare = { client = client(engine, configureClient) },
             cleanup = { client.close() },
             block = { block() },
         )

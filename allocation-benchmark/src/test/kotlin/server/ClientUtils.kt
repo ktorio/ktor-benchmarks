@@ -1,5 +1,6 @@
-package benchmarks
+package benchmarks.server
 
+import benchmarks.HTTP2_SERVER_PORT
 import benchmarks.utils.trustAllSslContext
 import java.net.*
 import java.net.http.*

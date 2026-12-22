@@ -43,10 +43,7 @@ dependencies {
 }
 
 tasks.test {
-    filter {
-        exclude("**/*ServerCallAllocationTest*")
-        exclude("**/*ClientCallAllocationTest*")
-    }
+    exclude("benchmarks/client/**", "benchmarks/server/**")
 }
 
 tasks.withType<Test>().configureEach {
@@ -70,11 +67,7 @@ fun Project.registerAllocationTestTask(target: String): TaskProvider<Test> {
         systemProperty("kotlinx.coroutines.debug", "off")
         systemProperty("SAVE_REPORT", saveReports.get())
 
-        filter {
-            val capitalizedTarget = target.replaceFirstChar { it.uppercase() }
-            // HTTP/1.1 and HTTP/2 variants, e.g. ServerCallAllocationTest and Http2ServerCallAllocationTest
-            include("**/*${capitalizedTarget}CallAllocationTest*")
-        }
+        include("benchmarks/$target/**")
     }
 }
 

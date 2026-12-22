@@ -1,5 +1,8 @@
-package benchmarks
+package benchmarks.client
 
+import benchmarks.AllocationData
+import benchmarks.AllocationTracker
+import benchmarks.BaseAllocationTest
 import benchmarks.utils.client
 import benchmarks.utils.measureAllocations
 import io.ktor.client.*
