@@ -1,19 +1,38 @@
 package allocations
 
 import org.gradle.api.Project
+import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.Optional
+import org.gradle.kotlin.dsl.newInstance
+import org.gradle.process.CommandLineArgumentProvider
 
-fun Project.resolveAllocationBaseline(ktorVersion: String): String =
-    resolveAllocationBaseline(
-        explicitBaseline = providers.gradleProperty("allocationBaseline").orNull,
-        ktorVersion = ktorVersion,
-    )
+fun Project.createAllocationBaselineProvider(ktorVersion: Provider<String>): CommandLineArgumentProvider {
+    return objects.newInstance<AllocationBaselineArgumentProvider>().apply {
+        explicitBaseline.set(providers.gradleProperty("allocationBaseline"))
+        version.set(ktorVersion)
+    }
+}
 
-internal fun resolveAllocationBaseline(
-    explicitBaseline: String?,
+private abstract class AllocationBaselineArgumentProvider : CommandLineArgumentProvider {
+    @get:Input
+    @get:Optional
+    abstract val explicitBaseline: Property<String>
+
+    @get:Input
+    abstract val version: Property<String>
+
+    override fun asArguments(): Iterable<String> {
+        val baseline = explicitBaseline.orNull?.let(::normalizeAllocationBaseline)
+            ?: deriveAllocationBaseline(version.get())
+        return listOf("-Dallocation.baseline=${baseline}")
+    }
+}
+
+internal fun deriveAllocationBaseline(
     ktorVersion: String,
 ): String {
-    explicitBaseline?.let { return normalizeAllocationBaseline(it) }
-
     val version = Regex("^(\\d+)\\.\\d+\\.(\\d+)").find(ktorVersion)
     val majorVersion = version?.groupValues?.get(1)?.toInt()
     val patchVersion = version?.groupValues?.get(2)?.toInt()
@@ -39,7 +58,7 @@ private fun baselineForBranch(branch: String?): String? {
 
 private fun releaseAllocationBaseline(majorVersion: Int): String = "release-$majorVersion.x"
 
-private fun normalizeAllocationBaseline(baseline: String): String {
+internal fun normalizeAllocationBaseline(baseline: String): String {
     val normalizedBaseline = baselineForBranch(baseline) ?: baseline
     require(normalizedBaseline == "main" || Regex("^release-\\d+\\.x$").matches(normalizedBaseline)) {
         "Unsupported allocation baseline '$baseline'. Expected 'main', 'release/MAJOR.x', or 'release-MAJOR.x'."

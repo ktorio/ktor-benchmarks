@@ -1,5 +1,5 @@
+import allocations.createAllocationBaselineProvider
 import allocations.createJavaAgentProvider
-import allocations.resolveAllocationBaseline
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -47,7 +47,7 @@ tasks.test {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-    systemProperty("allocation.baseline", resolveAllocationBaseline(libs.versions.ktor.get()))
+    jvmArgumentProviders.add(createAllocationBaselineProvider(libs.versions.ktor))
 }
 
 
