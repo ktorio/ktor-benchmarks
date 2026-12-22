@@ -15,12 +15,14 @@ val http2Client: HttpClient = HttpClient.newBuilder()
     .sslContext(trustAllSslContext)
     .build()
 
-fun createRequest(path: String) = HttpRequest.newBuilder()
+fun createRequest(path: String, configure: HttpRequest.Builder.() -> Unit = {}) = HttpRequest.newBuilder()
     .uri(URI.create("http://127.0.0.1:$SERVER_PORT").resolve(path))
+    .apply(configure)
     .build()
 
-fun createHttp2Request(path: String) = HttpRequest.newBuilder()
+fun createHttp2Request(path: String, configure: HttpRequest.Builder.() -> Unit = {}) = HttpRequest.newBuilder()
     .uri(URI.create("https://127.0.0.1:$HTTP2_SERVER_PORT").resolve(path))
+    .apply(configure)
     .build()
 
 fun makeRequest(request: HttpRequest) {

@@ -19,7 +19,7 @@ private const val HTTP2_TEST_SERVER_PORT = 8444
  * @param engine The engine name to use ("CIO", "Apache", "OkHttp", or "Java")
  * @return A configured HttpClient instance
  */
-fun client(engine: String): HttpClient {
+fun client(engine: String, configure: HttpClientConfig<*>.() -> Unit = {}): HttpClient {
     val engineFactory: HttpClientEngineFactory<*> = when (engine.lowercase()) {
         "cio" -> CIO
         "apache" -> Apache5
@@ -30,6 +30,7 @@ fun client(engine: String): HttpClient {
 
     return HttpClient(engineFactory) {
         defaultRequest { url("http://127.0.0.1:$TEST_SERVER_PORT") }
+        configure()
     }
 }
 
@@ -39,11 +40,12 @@ fun client(engine: String): HttpClient {
  * @param engine The engine name to use ("Apache", "OkHttp", or "Java"); CIO doesn't support HTTP/2
  * @return A configured HttpClient instance
  */
-fun http2Client(engine: String): HttpClient {
+fun http2Client(engine: String, configure: HttpClientConfig<*>.() -> Unit = {}): HttpClient {
     return when (engine.lowercase()) {
         "apache" -> HttpClient(Apache5) {
             http2Defaults()
             engine { sslContext = trustAllSslContext }
+            configure()
         }
 
         "okhttp" -> HttpClient(OkHttp) {
@@ -54,6 +56,7 @@ fun http2Client(engine: String): HttpClient {
                     protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
                 }
             }
+            configure()
         }
 
         "java" -> HttpClient(Java) {
@@ -62,6 +65,7 @@ fun http2Client(engine: String): HttpClient {
                 protocolVersion = java.net.http.HttpClient.Version.HTTP_2
                 config { sslContext(trustAllSslContext) }
             }
+            configure()
         }
 
         else -> error("HTTP/2 is not supported for engine: $engine")
