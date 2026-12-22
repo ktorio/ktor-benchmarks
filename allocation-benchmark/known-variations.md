@@ -152,7 +152,7 @@ This artifact is deterministic for a given classpath rather than scheduler volat
 
 ## Jetty HTTP/2 write-path iteration
 
-**Usually visible in:** `http2/fileResponse[Jetty]`.
+**Usually visible in:** `server/http2/fileResponse[Jetty]`.
 
 **Cause:** Jetty's internal HTTP/2 write path (flow-control and write-queue handling) runs a different number of iterations and wraps buffers in different retainable types depending on timing. The Ktor code on the path is unchanged.
 

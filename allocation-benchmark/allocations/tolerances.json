@@ -2,7 +2,7 @@
   "defaultAllowedIncreaseRatio": 0.015,
   "defaultMinimumAllowedIncreaseBytes": 64,
   "reports": {
-    "http2/fileResponse[Jetty]": {
+    "server/http2/fileResponse[Jetty]": {
       "locations": {
         "JettyResponseBodyWriter.kt": {
           "knownVarianceBytes": 9216,

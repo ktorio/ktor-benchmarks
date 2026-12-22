@@ -36,7 +36,7 @@ class ClientPluginAllocationTest : BaseAllocationTest() {
         }
 
         val message = JsonMessage("Hello, World!", 42)
-        runAllocationTest("CIO", "client/jsonRoundTrip[CIO]") {
+        runAllocationTest("CIO", "client-plugins/jsonRoundTrip") {
             val response = client.post("/benchmarks/echo") {
                 contentType(ContentType.Application.Json)
                 setBody(message)

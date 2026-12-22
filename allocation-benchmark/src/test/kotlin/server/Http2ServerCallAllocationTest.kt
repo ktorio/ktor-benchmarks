@@ -26,7 +26,7 @@ class Http2ServerCallAllocationTest : BaseAllocationTest() {
     fun helloWorldFootprint(engine: String) {
         runAllocationTest(
             engine,
-            "http2/helloWorld[$engine]",
+            "server/http2/helloWorld[$engine]",
             block = endpoint("/hello"),
         )
     }
@@ -36,7 +36,7 @@ class Http2ServerCallAllocationTest : BaseAllocationTest() {
     fun fileResponseFootprint(engine: String) {
         runAllocationTest(
             engine,
-            "http2/fileResponse[$engine]",
+            "server/http2/fileResponse[$engine]",
             block = endpoint("/"),
         )
     }
@@ -52,7 +52,7 @@ class Http2ServerCallAllocationTest : BaseAllocationTest() {
         }
         val bodyHandler = HttpResponse.BodyHandlers.ofString()
 
-        runAllocationTest(engine, "http2/jsonRoundTrip[$engine]") {
+        runAllocationTest(engine, "server/http2/jsonRoundTrip[$engine]") {
             val response = http2Client.send(request, bodyHandler)
             assertEquals(HttpClient.Version.HTTP_2, response.version())
             assertEquals(200, response.statusCode())

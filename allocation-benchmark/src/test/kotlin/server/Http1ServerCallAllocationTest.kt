@@ -21,7 +21,7 @@ class Http1ServerCallAllocationTest : BaseAllocationTest() {
     fun helloWorldFootprint(engine: String) {
         runAllocationTest(
             engine,
-            "helloWorld[$engine]",
+            "server/helloWorld[$engine]",
             block = endpoint("/hello"),
         )
     }
@@ -31,7 +31,7 @@ class Http1ServerCallAllocationTest : BaseAllocationTest() {
     fun fileResponseFootprint(engine: String) {
         runAllocationTest(
             engine,
-            "fileResponse[$engine]",
+            "server/fileResponse[$engine]",
             block = endpoint("/"),
         )
     }
@@ -47,7 +47,7 @@ class Http1ServerCallAllocationTest : BaseAllocationTest() {
         }
         val bodyHandler = HttpResponse.BodyHandlers.ofString()
 
-        runAllocationTest(engine, "jsonRoundTrip[$engine]") {
+        runAllocationTest(engine, "server/jsonRoundTrip[$engine]") {
             val response = client.send(request, bodyHandler)
             assertEquals(200, response.statusCode())
             assertEquals(body, response.body())
