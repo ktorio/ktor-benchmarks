@@ -3,8 +3,14 @@ package benchmarks
 import benchmarks.utils.measureAllocations
 import benchmarks.utils.startHttp2Server
 import io.ktor.server.engine.*
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import samples.JsonMessage
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import kotlin.test.assertEquals
 
 /**
  * Same endpoints as [Http1ServerCallAllocationTest], but served over HTTP/2 with TLS.
@@ -30,6 +36,25 @@ class Http2ServerCallAllocationTest : BaseAllocationTest() {
             "http2/fileResponse[$engine]",
             block = endpoint("/"),
         )
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["Jetty", "Tomcat", "Netty"])
+    fun jsonRoundTripFootprint(engine: String) {
+        val message = JsonMessage("Hello, World!", 42)
+        val body = Json.encodeToString(message)
+        val request = createHttp2Request("/json") {
+            header("Content-Type", "application/json")
+            POST(HttpRequest.BodyPublishers.ofString(body))
+        }
+        val bodyHandler = HttpResponse.BodyHandlers.ofString()
+
+        runAllocationTest(engine, "http2/jsonRoundTrip[$engine]") {
+            val response = http2Client.send(request, bodyHandler)
+            assertEquals(HttpClient.Version.HTTP_2, response.version())
+            assertEquals(200, response.statusCode())
+            assertEquals(body, response.body())
+        }
     }
 
     private fun endpoint(path: String): () -> Unit {

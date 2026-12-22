@@ -3,8 +3,13 @@ package benchmarks
 import benchmarks.utils.measureAllocations
 import benchmarks.utils.startServer
 import io.ktor.server.engine.*
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import samples.JsonMessage
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import kotlin.test.assertEquals
 
 class Http1ServerCallAllocationTest : BaseAllocationTest() {
 
@@ -26,6 +31,24 @@ class Http1ServerCallAllocationTest : BaseAllocationTest() {
             "fileResponse[$engine]",
             block = endpoint("/"),
         )
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["Jetty", "Tomcat", "Netty", "CIO"])
+    fun jsonRoundTripFootprint(engine: String) {
+        val message = JsonMessage("Hello, World!", 42)
+        val body = Json.encodeToString(message)
+        val request = createRequest("/json") {
+            header("Content-Type", "application/json")
+            POST(HttpRequest.BodyPublishers.ofString(body))
+        }
+        val bodyHandler = HttpResponse.BodyHandlers.ofString()
+
+        runAllocationTest(engine, "jsonRoundTrip[$engine]") {
+            val response = client.send(request, bodyHandler)
+            assertEquals(200, response.statusCode())
+            assertEquals(body, response.body())
+        }
     }
 
     private fun endpoint(path: String): () -> Unit {
