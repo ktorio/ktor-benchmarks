@@ -1,4 +1,3 @@
-
 export function displaySite(sites, item) {
     const site = sites.append("div")
         .attr("class", "site")
@@ -30,21 +29,6 @@ export function displaySite(sites, item) {
     })
 }
 
-function selectBenchmarkOptions(name, benchmark, protocol) {
-    const options = Array.from(document.querySelectorAll(`input[name='${name}']`))
-    options.forEach(option => {
-        const supportsBenchmark = option.dataset.benchmarks.split(" ").includes(benchmark)
-        const supportsProtocol = !option.dataset.protocols || option.dataset.protocols.split(" ").includes(protocol)
-        const visible = supportsBenchmark && supportsProtocol
-        option.hidden = !visible
-        document.querySelector(`label[for='${option.id}']`).hidden = !visible
-    })
-
-    if (!options.some(option => option.checked && !option.hidden)) {
-        options.find(option => !option.hidden).checked = true
-    }
-}
-
 function normalizeAllocationData(data) {
     Object.values(data).forEach(location => {
         location.locationSize ??= 0
@@ -59,29 +43,105 @@ function normalizeAllocationData(data) {
     return data
 }
 
-export function setupRenderControls(drawAllocations) {
-    const render = () => {
-        const benchmark = document.querySelector("input[name='benchmark']:checked").value
-        const protocol = document.querySelector("input[name='protocol']:checked").value
-        selectBenchmarkOptions("test", benchmark, protocol)
-        selectBenchmarkOptions("engine", benchmark, protocol)
+function reportValues(reports, name) {
+    return [...new Set(reports.map(report => report[name]))].sort()
+}
 
-        const testName = document.querySelector("input[name='test']:checked").value
-        const engineName = document.querySelector("input[name='engine']:checked").value
-        const snapshotDir = document.querySelector("input[name='snapshot']:checked").value
-        const benchmarkDir = `${snapshotDir}${benchmark === "client" ? "/client" : ""}${protocol === "http2" ? "/http2" : ""}`
-        const reportPath = `${benchmarkDir}/${testName}[${engineName}].json`;
-        d3.json(reportPath).then(result => {
-            drawAllocations(normalizeAllocationData(result.data))
-            document.getElementById("info").innerText = ""
-        }, () => {
-            drawAllocations({})
-            document.getElementById("info").innerText = `Nothing found for ${reportPath}`
+export async function setupRenderControls(drawAllocations) {
+    const controls = document.getElementById("controls")
+    const info = document.getElementById("info")
+    const groups = Array.from(document.getElementById("benchmark-control").querySelectorAll("input"))
+    controls.hidden = true
+    info.innerText = "Loading reports"
+    const reportsByGroup = await d3.json("/reports").then(index => {
+        if (!index || typeof index !== "object" || Array.isArray(index) ||
+            !Object.values(index).every(Array.isArray)) throw new Error("Invalid report index")
+        return index
+    }).catch(() => null)
+    const availableGroups = groups.map(input => input.value).filter(group => reportsByGroup?.[group]?.length)
+    if (!availableGroups.length) {
+        drawAllocations({})
+        info.innerText = reportsByGroup ? "No reports available" : "Unable to load report index"
+        return
+    }
+    const snapshots = reportValues(availableGroups.flatMap(group => reportsByGroup[group]), "snapshot")
+
+    const labels = {
+        protocol: {http1: "HTTP/1.1", http2: "HTTP/2"},
+        snapshot: Object.fromEntries(snapshots.map(snapshot => [snapshot,
+            snapshot === "/build/allocations" ? "Local" : snapshot.slice("/allocations/".length)]))
+    }
+    const reportFields = [["protocol", "protocol"], ["test", "scenario"], ["engine", "engine"]]
+    const selection = {benchmark: groups.find(input => input.checked)?.value}
+    const fields = {}
+    let request = 0
+
+    for (const name of ["benchmark", "protocol", "test", "engine", "snapshot"]) {
+        const field = document.getElementById(`${name}-control`)
+        fields[name] = {field, options: field.querySelector("div")}
+    }
+
+    const setOptions = (name, available) => {
+        const {field, options: container} = fields[name]
+        field.hidden = (name === "protocol" || name === "engine") && available.length <= 1
+        if (name !== "benchmark") {
+            container.replaceChildren()
+            available.forEach((value, index) => {
+                const input = document.createElement("input")
+                input.type = "radio"
+                input.name = name
+                input.id = `${name}-${index}`
+                input.value = value
+                const label = document.createElement("label")
+                label.htmlFor = input.id
+                label.textContent = labels[name]?.[value] ?? value
+                container.append(input, label)
+            })
+        }
+        const inputs = Array.from(container.querySelectorAll("input"))
+        const optionLabels = container.querySelectorAll("label")
+        if (!available.includes(selection[name])) {
+            selection[name] = inputs.find(input => available.includes(input.value)).value
+        }
+        inputs.forEach((input, index) => {
+            input.hidden = !available.includes(input.value)
+            optionLabels[index].hidden = input.hidden
+            input.checked = input.value === selection[name]
+            input.onchange = () => {
+                selection[name] = input.value
+                render()
+            }
         })
     }
-    document.querySelectorAll("input[type='radio']").forEach(elem => {
-        elem.onchange = render
-    })
 
-    render()
+    const render = async () => {
+        const currentRequest = ++request
+        // Choices use the union across snapshots so missing comparisons remain selectable.
+        setOptions("benchmark", availableGroups)
+        let candidates = reportsByGroup[selection.benchmark]
+        for (const [name, property] of reportFields) {
+            setOptions(name, reportValues(candidates, property))
+            candidates = candidates.filter(report => report[property] === selection[name])
+        }
+        setOptions("snapshot", snapshots)
+
+        const selected = candidates.find(report => report.snapshot === selection.snapshot)
+        const {path, snapshot} = candidates[0]
+        const reportPath = selected?.path ?? selection.snapshot + path.slice(snapshot.length)
+        const missing = `No report available for ${reportPath}`
+        drawAllocations({})
+        info.innerText = missing
+        if (!selected) return
+
+        info.innerText = `Loading ${reportPath}`
+        const data = await d3.json(reportPath)
+            .then(result => normalizeAllocationData(result.data))
+            .catch(() => null)
+        if (currentRequest !== request) return
+        drawAllocations(data ?? {})
+        info.innerText = data ? "" : missing
+    }
+
+    controls.hidden = false
+    await render()
 }

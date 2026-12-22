@@ -9,6 +9,9 @@ header {
     text-align: center;
     margin-bottom: 1rem;
 }
+.controls[hidden] {
+    display: none;
+}
 .controls {
     display: flex;
     gap: 1rem;
