@@ -80,7 +80,7 @@ Keep measured payload types outside `benchmarks.*`: the tracker ignores allocati
 
 ## Investigate or update a baseline
 
-Use the [`allocations` skill](../.claude/skills/allocations/SKILL.md) for investigating diffs,
+Use the [`allocations` skill](../.agents/skills/allocations/SKILL.md) for investigating diffs,
 updating baselines, and preparing release reports.
 
 For a failure, inspect the raw location deltas and call stacks before changing the baseline.

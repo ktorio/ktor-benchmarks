@@ -28,7 +28,7 @@ Set `BASELINE` to `main` or the applicable `release/MAJOR.x` for the Ktor branch
 
 **Local mode** (new dumps in `build/allocations/`):
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/check_sites.py --baseline BASELINE --local \
+python3 .agents/skills/allocations/scripts/check_sites.py --baseline BASELINE --local \
   "SCENARIO" \
   FileName.kt \
   --json
@@ -36,7 +36,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/check_sites.py --baseline BASELINE --local \
 
 **Git mode** (comparing two commits). For a release use `vOLD..vNEW`; for an in-progress update where the new tag doesn't exist yet, omit `..vNEW` — it defaults to `HEAD`:
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/check_sites.py --baseline BASELINE \
+python3 .agents/skills/allocations/scripts/check_sites.py --baseline BASELINE \
   vOLD_VERSION[..vNEW_VERSION] \
   "SCENARIO" \
   FileName.kt \

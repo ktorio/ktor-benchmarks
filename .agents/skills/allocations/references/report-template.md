@@ -53,10 +53,10 @@ For `pending.md`, replace the header version line with `PREV_VERSION → (pendin
 </details>
 
 > [!TIP]
-> To see full per-file allocation diffs, ask Claude: *"show allocation diffs for OLD_VERSION..NEW_VERSION"*,
+> To see full per-file allocation diffs, ask your coding agent: *"show allocation diffs for OLD_VERSION..NEW_VERSION"*,
 > or run the script manually:
 > ```
-> python3 .claude/skills/allocations/scripts/compute_diff.py vOLD_VERSION..vNEW_VERSION
+> python3 .agents/skills/allocations/scripts/compute_diff.py vOLD_VERSION..vNEW_VERSION
 > ```
 ```
 

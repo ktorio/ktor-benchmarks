@@ -6,11 +6,11 @@ A matching total or source-file name is not sufficient. Always inspect the sites
 
 ```bash
 # New snapshots are in build/allocations/
-python3 .claude/skills/allocations/scripts/check_sites.py --local \
+python3 .agents/skills/allocations/scripts/check_sites.py --local \
   "client/SCENARIO[ENGINE]" FileName.kt
 
 # Compare committed revisions
-python3 .claude/skills/allocations/scripts/check_sites.py vOLD..vNEW \
+python3 .agents/skills/allocations/scripts/check_sites.py vOLD..vNEW \
   "client/SCENARIO[ENGINE]" FileName.kt
 ```
 

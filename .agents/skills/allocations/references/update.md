@@ -49,7 +49,7 @@ https://ktor.teamcity.com/buildConfiguration/Ktor_AllocationTests/413598
 Fetch the build metadata and new dumps:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/fetch_teamcity_build.py BUILD_ID --json
+python3 .agents/skills/allocations/scripts/fetch_teamcity_build.py BUILD_ID --json
 ```
 
 The command accepts either the numeric build ID or the complete build URL. It downloads `new_allocations.zip`, validates its summary and call-site files against the allocation tests reported by TeamCity, and atomically installs them into `allocation-benchmark/build/allocations/`. If that directory already exists, it is retained as a timestamped sibling such as `allocation-benchmark/build/allocations.backup-20260820-102433`. Downloaded TeamCity metadata and the archive are stored under `allocation-benchmark/build/teamcity/BUILD_ID/`.
@@ -65,10 +65,10 @@ Both options place new dumps in `allocation-benchmark/build/allocations/`. Run t
 ```bash
 ANALYSIS_DIR=allocation-benchmark/build/allocation-analysis
 mkdir -p "$ANALYSIS_DIR"
-python3 ${CLAUDE_SKILL_DIR}/scripts/compute_diff.py \
+python3 .agents/skills/allocations/scripts/compute_diff.py \
   --baseline BASELINE --local --json \
   > "$ANALYSIS_DIR/diff.json"
-python3 ${CLAUDE_SKILL_DIR}/scripts/check_diff_sites.py \
+python3 .agents/skills/allocations/scripts/check_diff_sites.py \
   "$ANALYSIS_DIR/diff.json" --json \
   > "$ANALYSIS_DIR/sites.json"
 ```
@@ -79,7 +79,7 @@ Keep the complete structured results in these build-local files instead of print
 
 ## Step 3 — Verify against hints and update pending.md
 
-Read `${CLAUDE_SKILL_DIR}/references/investigate-diff.md` for how to analyse the diff output.
+Read the [investigation guide](investigate-diff.md) for how to analyse the diff output.
 
 Default and known tolerances are assertion policy, not permission to skip investigation. Review correlated or offsetting per-location changes even when the report total is within tolerance, especially when the same pattern appears across scenarios.
 
@@ -112,7 +112,7 @@ If the file does not exist yet, create it with the header. `PREV_VERSION` is the
 > ⚠️ This report was generated with AI assistance and may contain incorrect attributions or false claims. Please verify before publishing.
 ```
 
-Read `${CLAUDE_SKILL_DIR}/references/report-template.md` for the full structure. Add or update the Key Takeaways bullets and per-scenario tables to reflect the confirmed changes. Use the PR hints as attribution. Mark uncertain attributions as "cause under investigation".
+Read the [report template](report-template.md) for the full structure. Add or update the Key Takeaways bullets and per-scenario tables to reflect the confirmed changes. Use the PR hints as attribution. Mark uncertain attributions as "cause under investigation".
 
 If dumps were fetched via Option B (TeamCity), append the following line at the end of the file so readers can inspect the raw results manually:
 

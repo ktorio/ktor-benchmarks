@@ -7,6 +7,8 @@ description: Use when working with Ktor memory allocation benchmarks — showing
 
 Manages Ktor allocation benchmark data: diffing two versions, updating the committed baseline after PRs merge, and finalizing release reports. Diff analysis honors documented bounds in `allocation-benchmark/allocations/tolerances.json` while always reporting raw changes.
 
+Run commands from the ktor-benchmarks root unless a workflow specifies another working directory.
+
 ## Commands
 
 | Command | When to use |
@@ -17,27 +19,27 @@ Manages Ktor allocation benchmark data: diffing two versions, updating the commi
 
 ## Dispatch
 
-Infer the command from `$ARGUMENTS` and the surrounding conversation:
+Infer the command from the user's request and the surrounding conversation:
 
 - Two version numbers present + "diff" / "show diffs" / "show allocations" intent → **`diff`**, use them as OLD and NEW
 - Two version numbers present with report/publish intent → **`release`**, use them as OLD and NEW
 - "update", "baseline", "dump", PR numbers, or YouTrack task IDs present → **`update`**, treat any PR/task refs as hints
 - Genuinely ambiguous → ask the user
 
-**`release`** — Read and follow `@references/release.md`.
+**`release`** — Read and follow the [release workflow](references/release.md).
 
-**`update`** — Read and follow `@references/update.md`.
+**`update`** — Read and follow the [update workflow](references/update.md).
 
 **`diff`** — Run from the ktor-benchmarks root and print the output:
 ```bash
 # Same main baseline family across benchmark commits
-python3 ${CLAUDE_SKILL_DIR}/scripts/compute_diff.py --baseline main OLD_COMMIT..NEW_COMMIT
+python3 .agents/skills/allocations/scripts/compute_diff.py --baseline main OLD_COMMIT..NEW_COMMIT
 
 # Release tags infer release/MAJOR.x automatically
-python3 ${CLAUDE_SKILL_DIR}/scripts/compute_diff.py vOLD..vNEW
+python3 .agents/skills/allocations/scripts/compute_diff.py vOLD..vNEW
 
 # Explicit cross-family comparison
-python3 ${CLAUDE_SKILL_DIR}/scripts/compute_diff.py \
+python3 .agents/skills/allocations/scripts/compute_diff.py \
   --old-baseline release/MAJOR.x --new-baseline main OLD_COMMIT..NEW_COMMIT
 ```
 Version tags follow the `vX.Y.Z` convention. Revisions created before branch-specific baseline directories use the legacy root layout automatically. If two refs imply different or unknown baseline families, select one family with `--baseline` or both sides with `--old-baseline` and `--new-baseline`.
@@ -49,10 +51,10 @@ Version tags follow the `vX.Y.Z` convention. Revisions created before branch-spe
 Resolve each item below **at the point it is first needed** — not upfront. Each reference file will say "resolve X — see Prerequisites in SKILL.md" when it requires something here.
 
 **Ktor repo path**
-Check memory for a saved ktor repo path. If found, verify it is still valid (`ls KTOR_REPO_PATH/VERSION`). If missing or invalid, ask the user where the ktor repo is cloned (offer to clone to `/tmp/ktor` if needed). Save the resolved path to memory.
+Use a previously provided Ktor repo path if available and verify that `KTOR_REPO_PATH/VERSION` exists. Otherwise, ask the user where the Ktor repo is cloned (offer to clone if needed).
 
 **TC CLI**
-Run `teamcity auth status`. If not found or not authenticated, use the `teamcity-cli:teamcity-cli` skill for setup before proceeding.
+Run `teamcity auth status`. If the CLI is unavailable or not authenticated, help the user install it or sign in before proceeding.
 
 **gh CLI**
 Run `gh auth status`. If not authenticated, run `gh auth login` before proceeding.
