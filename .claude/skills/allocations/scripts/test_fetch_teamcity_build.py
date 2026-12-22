@@ -60,23 +60,68 @@ Allocation baseline: release-3.x (TeamCity branch: release/3.x)
             parse_build_log(log),
         )
 
-    def test_parses_allocation_report_name(self):
+    def test_parses_plugin_report_name_without_engine(self):
+        for suffix in ("", "()"):
+            with self.subTest(suffix=suffix):
+                self.assertEqual(
+                    "client-plugins/jsonRoundTrip",
+                    allocation_report_name(
+                        "benchmarks.client.ClientPluginAllocationTest.jsonRoundTripFootprint" + suffix
+                    ),
+                )
+
+    def test_ignores_non_allocation_and_incomplete_call_test_names(self):
+        names = [
+            "benchmarks.client.ClientPluginAllocationTest.setUp()",
+            "benchmarks.client.Http1ClientCallAllocationTest.helloWorldFootprint(String)",
+            "benchmarks.server.Http2ServerCallAllocationTest.helloWorldFootprint(String)",
+            'benchmarks.OtherAllocationTest.helloWorldFootprint([1] "CIO")',
+        ]
+        for name in names:
+            with self.subTest(test_name=name):
+                self.assertIsNone(allocation_report_name(name))
+
+    def test_derives_current_expected_files_from_teamcity_tests(self):
+        tests = {
+            "testOccurrence": [
+                {
+                    "name": 'benchmarks.client.Http1ClientCallAllocationTest: helloWorldFootprint(String): '
+                    'benchmarks.client.Http1ClientCallAllocationTest.helloWorldFootprint([1] "CIO")'
+                },
+                {
+                    "name": 'benchmarks.client.Http2ClientCallAllocationTest: fileResponseFootprint(String): '
+                    'benchmarks.client.Http2ClientCallAllocationTest.fileResponseFootprint([2] "OkHttp")'
+                },
+                {
+                    "name": 'benchmarks.server.Http1ServerCallAllocationTest: fileResponseFootprint(String): '
+                    'benchmarks.server.Http1ServerCallAllocationTest.fileResponseFootprint([1] "Jetty")'
+                },
+                {
+                    "name": 'benchmarks.server.Http2ServerCallAllocationTest: jsonRoundTripFootprint(String): '
+                    'benchmarks.server.Http2ServerCallAllocationTest.jsonRoundTripFootprint([2] "Netty")'
+                },
+                {"name": "benchmarks.client.ClientPluginAllocationTest.jsonRoundTripFootprint"},
+                {"name": "utils.benchmarks.AllocationToleranceTest.some test"},
+            ]
+        }
+
         self.assertEqual(
-            "client/helloWorld[CIO]",
-            allocation_report_name(
-                'benchmarks.ClientCallAllocationTest: helloWorldFootprint(String): '
-                'benchmarks.ClientCallAllocationTest.helloWorldFootprint([1] "CIO")'
-            ),
-        )
-        self.assertEqual(
-            "fileResponse[Jetty]",
-            allocation_report_name(
-                'benchmarks.ServerCallAllocationTest: fileResponseFootprint(String): '
-                'benchmarks.ServerCallAllocationTest.fileResponseFootprint([1] "Jetty")'
-            ),
+            {
+                "client/helloWorld[CIO].json",
+                "client/helloWorld[CIO]_sites.json",
+                "client/http2/fileResponse[OkHttp].json",
+                "client/http2/fileResponse[OkHttp]_sites.json",
+                "server/fileResponse[Jetty].json",
+                "server/fileResponse[Jetty]_sites.json",
+                "server/http2/jsonRoundTrip[Netty].json",
+                "server/http2/jsonRoundTrip[Netty]_sites.json",
+                "client-plugins/jsonRoundTrip.json",
+                "client-plugins/jsonRoundTrip_sites.json",
+            },
+            expected_allocation_files(tests),
         )
 
-    def test_derives_expected_files_from_teamcity_tests(self):
+    def test_derives_legacy_expected_files_from_teamcity_tests(self):
         tests = {
             "testOccurrence": [
                 {

@@ -17,8 +17,11 @@ Options:
 
 Without baseline options, version tags and branch refs must identify the same baseline family.
 
-SCENARIO: path to _sites.json relative to the selected baseline, without extension
-          e.g. helloWorld[CIO]  or  client/streamingResponse[CIO]
+SCENARIO: report path relative to the selected baseline, without _sites.json
+          e.g. server/helloWorld[CIO], client/streamingRoundTrip[CIO],
+          client/http2/helloWorld[Java], server/http2/helloWorld[Netty],
+          or client-plugins/jsonRoundTrip (no engine suffix).
+          Historical baselines may use unprefixed server paths, e.g. helloWorld[CIO].
 SOURCE_FILE: source file name to inspect, e.g. ByteChannel.kt
 
 Run from the ktor-benchmarks repository root.

@@ -22,14 +22,14 @@ Run it for **every significant change** — including ones already explained by 
 
 **Mode selection:** Use `--local` only when the new dumps are in `build/allocations/` and have not yet been committed as the baseline. Once the baseline is committed, use git mode instead — `--local` will produce a zero diff.
 
-The `SCENARIO[ENGINE]` argument is the path relative to the allocations root without the `_sites.json` suffix — e.g. `helloWorld[CIO]` or `client/streamingResponse[CIO]`. The square brackets and engine name are literal.
+The `SCENARIO` argument is the report path relative to the selected baseline root without the `_sites.json` suffix — e.g. `server/helloWorld[CIO]`, `client/streamingRoundTrip[CIO]`, `client/http2/helloWorld[Java]`, `server/http2/helloWorld[Netty]`, or `client-plugins/jsonRoundTrip`. Call reports include a literal `[ENGINE]` suffix; client-plugin reports have no engine suffix. Historical baselines may use unprefixed server paths such as `helloWorld[CIO]`. Use the report path as stored in the baseline being investigated.
 
 Set `BASELINE` to `main` or the applicable `release/MAJOR.x` for the Ktor branch being investigated.
 
 **Local mode** (new dumps in `build/allocations/`):
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/scripts/check_sites.py --baseline BASELINE --local \
-  "SCENARIO[ENGINE]" \
+  "SCENARIO" \
   FileName.kt \
   --json
 ```
@@ -38,7 +38,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/check_sites.py --baseline BASELINE --local \
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/scripts/check_sites.py --baseline BASELINE \
   vOLD_VERSION[..vNEW_VERSION] \
-  "SCENARIO[ENGINE]" \
+  "SCENARIO" \
   FileName.kt \
   --json
 ```

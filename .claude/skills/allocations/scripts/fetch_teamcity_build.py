@@ -150,13 +150,29 @@ def parse_build_log(log):
 
 
 def allocation_report_name(test_name):
-    class_match = re.search(r"benchmarks\.(Client|Server)CallAllocationTest", test_name)
-    scenario_match = re.search(r"\b(\w+)Footprint\(", test_name)
-    engine_match = re.search(r'\[\d+\] "([^"]+)"', test_name)
-    if not class_match or not scenario_match or not engine_match:
+    prefixes = {
+        "benchmarks.ClientCallAllocationTest": "client/",
+        "benchmarks.ServerCallAllocationTest": "",
+        "benchmarks.client.Http1ClientCallAllocationTest": "client/",
+        "benchmarks.client.Http2ClientCallAllocationTest": "client/http2/",
+        "benchmarks.server.Http1ServerCallAllocationTest": "server/",
+        "benchmarks.server.Http2ServerCallAllocationTest": "server/http2/",
+        "benchmarks.client.ClientPluginAllocationTest": "client-plugins/",
+    }
+    class_match = re.search(r"benchmarks\.(?:(?:client|server)\.)?\w+AllocationTest\b", test_name)
+    scenario_match = re.search(r"\b(\w+)Footprint(?:\(|$)", test_name)
+    if not class_match or not scenario_match:
         return None
-    prefix = "client/" if class_match.group(1) == "Client" else ""
-    return f"{prefix}{scenario_match.group(1)}[{engine_match.group(1)}]"
+    prefix = prefixes.get(class_match.group(0))
+    if prefix is None:
+        return None
+    report_name = f"{prefix}{scenario_match.group(1)}"
+    if prefix == "client-plugins/":
+        return report_name
+    engine_match = re.search(r'\[\d+\] "([^"]+)"', test_name)
+    if not engine_match:
+        return None
+    return f"{report_name}[{engine_match.group(1)}]"
 
 
 def expected_allocation_files(tests):

@@ -30,15 +30,13 @@ import subprocess
 import sys
 
 from sources import (
+    canonical_report_name,
     git_sources,
     infer_local_baseline,
     known_location_variance,
     local_sources,
     parse_baseline_arguments,
 )
-
-SUBDIRS = {"server": "", "client": "client"}
-
 
 # ---------------------------------------------------------------------------
 # Argument parsing
@@ -116,6 +114,7 @@ except (FileNotFoundError, ValueError) as error:
 
 tolerances = tolerance_source.load_tolerances()
 allowed_ratio = tolerances.get("defaultAllowedIncreaseRatio", 0.0)
+minimum_allowed_increase = tolerances.get("defaultMinimumAllowedIncreaseBytes", 0)
 
 
 # ---------------------------------------------------------------------------
@@ -135,7 +134,10 @@ def try_load(source, subdir, fname):
 
 def analyze_report(section, engine, data):
     suite, scenario = section.split("/", 1)
-    default_tolerance = math.floor(data["old_total"] * allowed_ratio + 0.5)
+    default_tolerance = max(
+        math.floor(data["old_total"] * allowed_ratio + 0.5),
+        minimum_allowed_increase,
+    )
     apply_known_variance = data["delta"] > default_tolerance
     known_variance_consumed = 0
     locations = []
@@ -181,37 +183,50 @@ def analyze_report(section, engine, data):
     }
 
 
+def discover_reports(source):
+    reports = {}
+    for path in sorted(source.list_files("")):
+        report_name = canonical_report_name(path.removesuffix(".json"))
+        match = re.fullmatch(
+            r"(server|client|client-plugins)/((?:http2/)?[^/\[\]]+)(?:\[([^\[\]]+)\])?",
+            report_name,
+        )
+        if not match:
+            continue
+        suite, scenario, engine = match.groups()
+        if engine is None and suite != "client-plugins":
+            continue
+        if report_name not in reports or path == f"{report_name}.json":
+            reports[report_name] = (path, f"{suite}/{scenario}", engine)
+    return reports
+
+
+old_reports = discover_reports(old_source)
+new_reports = discover_reports(new_source)
 results = {}
-for side, subdir in SUBDIRS.items():
-    all_fnames = set(old_source.list_files(subdir)) | set(new_source.list_files(subdir))
-    for fname in sorted(all_fnames):
-        m = re.match(r"^(.+)\[(.+)\]\.json$", fname)
-        if not m:
-            continue
-        scenario, engine = m.group(1), m.group(2)
-        key = f"{side}/{scenario}"
-        old = try_load(old_source, subdir, fname)
-        new = try_load(new_source, subdir, fname)
-        if old is None and new is None:
-            continue
-        old = old or {}
-        new = new or {}
-        old_total = sum(old.values())
-        new_total = sum(new.values())
-        diffs = []
-        for k in set(old) | set(new):
-            d = new.get(k, 0) - old.get(k, 0)
-            if d != 0:
-                diffs.append((d, k, old.get(k, 0), new.get(k, 0)))
-        diffs.sort(key=lambda x: (int(x[0] < 0), -abs(x[0])))
-        report_name = f"{subdir}/{scenario}[{engine}]" if subdir else f"{scenario}[{engine}]"
-        results.setdefault(key, {})[engine] = {
-            "report_name": report_name,
-            "old_total": old_total,
-            "new_total": new_total,
-            "delta": new_total - old_total,
-            "diffs": diffs,  # list of (delta, filename, old, new)
-        }
+for report_name in sorted(old_reports.keys() | new_reports.keys()):
+    _, section, engine = new_reports.get(report_name) or old_reports[report_name]
+    old = try_load(old_source, "", old_reports[report_name][0]) if report_name in old_reports else None
+    new = try_load(new_source, "", new_reports[report_name][0]) if report_name in new_reports else None
+    if old is None and new is None:
+        continue
+    old = old or {}
+    new = new or {}
+    old_total = sum(old.values())
+    new_total = sum(new.values())
+    diffs = []
+    for source_file in old.keys() | new.keys():
+        delta = new.get(source_file, 0) - old.get(source_file, 0)
+        if delta != 0:
+            diffs.append((delta, source_file, old.get(source_file, 0), new.get(source_file, 0)))
+    diffs.sort(key=lambda item: (int(item[0] < 0), -abs(item[0])))
+    results.setdefault(section, {})[engine] = {
+        "report_name": report_name,
+        "old_total": old_total,
+        "new_total": new_total,
+        "delta": new_total - old_total,
+        "diffs": diffs,  # list of (delta, filename, old, new)
+    }
 
 reports = [
     analyze_report(section, engine, data)
@@ -225,6 +240,7 @@ comparison = {
     "oldRevision": getattr(old_source, "ref", None),
     "newRevision": getattr(new_source, "ref", None),
     "defaultAllowedIncreaseRatio": allowed_ratio,
+    "defaultMinimumAllowedIncreaseBytes": minimum_allowed_increase,
 }
 
 
@@ -240,7 +256,8 @@ def render_json():
 def render_text():
     print(
         f"{mode}  baseline={baseline_description}  --threshold={threshold}  "
-        f"--allowed-increase={allowed_ratio:.2%}"
+        f"--allowed-increase={allowed_ratio:.2%}  "
+        f"--minimum-allowed-increase={minimum_allowed_increase}"
     )
     current_section = None
     for report in reports:
@@ -252,7 +269,8 @@ def render_text():
         delta = report["rawDelta"]
         old_kb = report["oldTotal"] / 1024
         new_kb = report["newTotal"] / 1024
-        print(f"  {report['engine']}: {old_kb:.2f} KB → {new_kb:.2f} KB  ({delta:+,})")
+        engine_label = f"{report['engine']}: " if report["engine"] is not None else ""
+        print(f"  {engine_label}{old_kb:.2f} KB → {new_kb:.2f} KB  ({delta:+,})")
         hidden_count = 0
         hidden_sum = 0
         for location in report["locations"]:

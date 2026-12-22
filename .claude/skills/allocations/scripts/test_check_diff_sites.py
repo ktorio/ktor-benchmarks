@@ -56,7 +56,7 @@ class CheckDiffSitesJsonTest(unittest.TestCase):
             },
             "reports": [
                 {
-                    "name": "helloWorld[CIO]",
+                    "name": "server/helloWorld[CIO]",
                     "passed": True,
                     "rawDelta": 0,
                     "locations": [
@@ -80,7 +80,7 @@ class CheckDiffSitesJsonTest(unittest.TestCase):
         self.assertEqual(1, output["schemaVersion"])
         self.assertEqual("all", output["selection"]["scope"])
         self.assertEqual(1, len(output["analyses"]))
-        self.assertEqual("helloWorld[CIO]", output["analyses"][0]["scenario"])
+        self.assertEqual("server/helloWorld[CIO]", output["analyses"][0]["scenario"])
         self.assertEqual("Pipeline.kt", output["analyses"][0]["sourceFile"])
         self.assertEqual([], output["analyses"][0]["changes"])
 

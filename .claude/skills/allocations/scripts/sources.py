@@ -95,7 +95,9 @@ def validate_tolerances(metadata):
     if not isinstance(metadata, dict):
         raise ValueError("Tolerance metadata must be a JSON object")
 
-    allowed_root_keys = {"defaultAllowedIncreaseRatio", "reports"}
+    allowed_root_keys = {
+        "defaultAllowedIncreaseRatio", "defaultMinimumAllowedIncreaseBytes", "reports"
+    }
     unknown_root_keys = set(metadata) - allowed_root_keys
     if unknown_root_keys:
         raise ValueError(f"Unknown tolerance metadata keys: {sorted(unknown_root_keys)}")
@@ -108,6 +110,10 @@ def validate_tolerances(metadata):
         or ratio < 0
     ):
         raise ValueError("defaultAllowedIncreaseRatio must be a non-negative number")
+
+    minimum_bytes = metadata.get("defaultMinimumAllowedIncreaseBytes", 0)
+    if isinstance(minimum_bytes, bool) or not isinstance(minimum_bytes, int) or minimum_bytes < 0:
+        raise ValueError("defaultMinimumAllowedIncreaseBytes must be a non-negative integer")
 
     reports = metadata.get("reports", {})
     if not isinstance(reports, dict):
@@ -143,13 +149,27 @@ def validate_tolerances(metadata):
     return metadata
 
 
+def canonical_report_name(name):
+    """Normalize historical server report names without reinterpreting client reports."""
+    if name.startswith(("server/", "client/", "client-plugins/")):
+        return name
+    return f"server/{name}"
+
+
+def _report_name_candidates(name):
+    """Prefer the exact report path; only server reports have historical aliases."""
+    if name.startswith(("client/", "client-plugins/")):
+        return (name,)
+    counterpart = name.removeprefix("server/") if name.startswith("server/") else canonical_report_name(name)
+    return name, counterpart
+
+
 def known_location_variance(metadata, report_name, source_file):
-    return (
-        metadata.get("reports", {})
-        .get(report_name, {})
-        .get("locations", {})
-        .get(source_file)
-    )
+    reports = metadata.get("reports", {})
+    for name in _report_name_candidates(report_name):
+        if name in reports:
+            return reports[name].get("locations", {}).get(source_file)
+    return None
 
 
 class GitSource:
@@ -197,11 +217,11 @@ class GitSource:
         git_dir = f"{self.data_root}/{subdir}".rstrip("/")
         try:
             out = subprocess.check_output(
-                ["git", "ls-tree", "--name-only", f"{self.ref}:{git_dir}"], cwd=REPO
+                ["git", "ls-tree", "-r", "--name-only", f"{self.ref}:{git_dir}"], cwd=REPO
             ).decode()
         except subprocess.CalledProcessError:
             return []
-        return [f for f in out.splitlines() if f.endswith(".json") and "_sites" not in f]
+        return [f for f in out.splitlines() if f.endswith(".json") and not f.endswith("_sites.json")]
 
     def _exists(self, path):
         output = subprocess.check_output(
@@ -232,6 +252,11 @@ class GitSource:
 
     def load_sites(self, scenario, required=True):
         path = f"{self.data_root}/{scenario}_sites.json"
+        for name in _report_name_candidates(scenario):
+            candidate = f"{self.data_root}/{name}_sites.json"
+            if self._exists(candidate):
+                path = candidate
+                break
         try:
             raw = self._show(path)
         except subprocess.CalledProcessError:
@@ -256,7 +281,12 @@ class LocalSource:
         local_dir = os.path.join(self.root, subdir) if subdir else self.root
         if not os.path.isdir(local_dir):
             return []
-        return [f for f in os.listdir(local_dir) if f.endswith(".json") and "_sites" not in f]
+        return [
+            os.path.relpath(os.path.join(directory, name), local_dir)
+            for directory, _, filenames in os.walk(local_dir)
+            for name in filenames
+            if name.endswith(".json") and not name.endswith("_sites.json")
+        ]
 
     def load(self, subdir, fname):
         local_dir = os.path.join(self.root, subdir) if subdir else self.root
@@ -272,6 +302,11 @@ class LocalSource:
 
     def load_sites(self, scenario, required=True):
         path = os.path.join(self.root, f"{scenario}_sites.json")
+        for name in _report_name_candidates(scenario):
+            candidate = os.path.join(self.root, f"{name}_sites.json")
+            if os.path.exists(candidate):
+                path = candidate
+                break
         if not os.path.exists(path):
             if required:
                 raise FileNotFoundError(f"{path} not found")

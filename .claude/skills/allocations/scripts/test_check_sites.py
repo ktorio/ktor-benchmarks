@@ -18,7 +18,7 @@ class CheckSitesJsonTest(unittest.TestCase):
                 "--baseline",
                 "main",
                 "HEAD..HEAD",
-                "helloWorld[CIO]",
+                "server/helloWorld[CIO]",
                 "Pipeline.kt",
                 "--json",
             ],
@@ -34,7 +34,7 @@ class CheckSitesJsonTest(unittest.TestCase):
         self.assertEqual("git", output["comparison"]["mode"])
         self.assertEqual("main", output["comparison"]["oldBaseline"])
         self.assertEqual("main", output["comparison"]["newBaseline"])
-        self.assertEqual("helloWorld[CIO]", output["scenario"])
+        self.assertEqual("server/helloWorld[CIO]", output["scenario"])
         self.assertEqual("Pipeline.kt", output["sourceFile"])
         self.assertEqual([], output["changes"])
 
