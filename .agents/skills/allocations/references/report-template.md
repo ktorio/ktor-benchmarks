@@ -21,6 +21,8 @@ For `pending.md`, replace the header version line with `PREV_VERSION → (pendin
 - **[Plain-English description of what increased and why.]**
   [PR_LINK] — one sentence explaining the trade-off or correctness reason.
 
+  **Avoidable:** [specific code change that keeps the behavior] (estimated −X bytes per request). [KTOR-XXXX](ISSUE_URL)
+
 ---
 
 ### Client
@@ -70,6 +72,7 @@ For `pending.md`, replace the header version line with `PREV_VERSION → (pendin
 - When a PR causes both a saving and a regression, cover both in **one bullet** as a trade-off.
 - Omit items smaller than ~50 bytes across all engines — measurement noise.
 - Regressions must state the trade-off or correctness reason.
+- Add the **Avoidable** line only for regressions that the [investigation](investigate-diff.md#check-whether-regressions-are-avoidable) found avoidable. Otherwise omit it. Omit the issue link if there is no issue.
 - If a change is a measurement artefact (e.g. Kotlin codegen line-number shifts), call it out explicitly.
 - If attribution is uncertain, say "cause under investigation".
 

@@ -21,7 +21,9 @@
 **Regressions and trade-offs**
 
 - **HTTP/1 servers validate the `Host` header on every request, adding 120 bytes per request on every engine.**
-  [KTOR-10190 / #6068](https://github.com/ktorio/ktor/pull/6068) rejects invalid `Host` values (RFC 9112). Validation takes substrings of the host and port and boxes the port; it could avoid both.
+  [KTOR-10190 / #6068](https://github.com/ktorio/ktor/pull/6068) rejects invalid `Host` values (RFC 9112). Validation takes substrings of the host and port and boxes the port.
+
+  **Avoidable:** `isValidHostHeader` could check the host and port by index range and parse the port without boxing (estimated −120 bytes per request).
 
 - **`ByteChannel.readBuffer` no longer moves flushed data, so readers make extra `awaitContent()` calls: +56 bytes on simple calls and +0.3–1.6 KB per 512 KiB client streaming round trip (likely).**
   [KTOR-7729 / #5979](https://github.com/ktorio/ktor/pull/5979) stops flushing inside a property getter, which corrupted the kotlinx-io buffer pool when called from unexpected threads. The Apache request producer also runs extra produce rounds (+0.5 KB on HTTP/1, +1.8 KB on HTTP/2 streaming). `http2/streamingRoundTrip[Java]` gains a stable +4.8 KB, mostly extra suspensions in the response `discard()`. Two reruns reproduce it, but this PR explains only part of it (cause under investigation).

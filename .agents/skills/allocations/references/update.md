@@ -99,7 +99,8 @@ Before changing the baseline, present a verification packet to the user containi
 - a human-readable table or report listing every scenario and engine with old total, new total, and raw delta; the raw `compute_diff.py` output is optional;
 - every applied default tolerance or known variance, without hiding the raw change;
 - significant correlated or offsetting location changes, including those whose report total remains within tolerance;
-- confirmed, missing, and unexplained attributions; and
+- confirmed, missing, and unexplained attributions;
+- regressions found [avoidable](investigate-diff.md#check-whether-regressions-are-avoidable), with the suggested change and estimated saving; and
 - the benchmark test outcome, including any failed scenarios.
 
 Prioritize readable tables and grouped findings over dumping verbose command output. Do not replace the complete per-test evidence with only a prose conclusion. Wait for explicit user confirmation after presenting it, then update `allocation-benchmark/pending.md`.

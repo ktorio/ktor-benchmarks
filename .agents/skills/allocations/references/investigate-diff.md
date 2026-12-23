@@ -74,3 +74,13 @@ Cross-reference the YouTrack issues with the commits and PRs to confirm attribut
 Attribution format in reports: `[KTOR-XXXX / #YYYY](PR_URL)` — both the YouTrack issue ID and the PR number in the link text, linking to the PR URL. Omit the YouTrack part if no issue is associated.
 
 If no commit or PR can be found for a significant change, write "cause under investigation" — don't omit the change.
+
+## Check whether regressions are avoidable
+
+For each regression with a confirmed cause, read the code at the allocating call sites in the Ktor version being measured. Record the regression as avoidable only when you can name a specific change that removes the allocation and keeps the behavior, including the correctness fix that introduced it.
+
+- Estimate the saving from the call sites that the change would remove, not from the total regression.
+- Cover only allocations introduced in the investigated range. Mention older ones to the user separately, not in the report.
+- Look for an existing YouTrack issue to link. Never invent an issue ID.
+
+Include the avoidable regressions in the findings presented to the user. The report format is in the [report template](report-template.md).
