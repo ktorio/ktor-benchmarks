@@ -8,6 +8,9 @@ import io.ktor.client.engine.java.*
 import io.ktor.client.engine.okhttp.*
 import io.ktor.client.plugins.*
 import okhttp3.Protocol
+import java.net.InetAddress
+import java.net.Socket
+import javax.net.SocketFactory
 
 // See test-server.gradle.kts
 private const val TEST_SERVER_PORT = 8081
@@ -59,6 +62,7 @@ fun http2Client(engine: String, configure: HttpClientConfig<*>.() -> Unit = {}):
             http2Defaults()
             engine {
                 config {
+                    socketFactory(TcpNoDelaySocketFactory)
                     sslSocketFactory(trustAllSslContext.socketFactory, trustAllManager)
                     protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
                 }
@@ -81,4 +85,22 @@ fun http2Client(engine: String, configure: HttpClientConfig<*>.() -> Unit = {}):
 
 private fun HttpClientConfig<*>.http2Defaults() {
     defaultRequest { url("https://127.0.0.1:$HTTP2_TEST_SERVER_PORT") }
+}
+
+/**
+ * Enables `TCP_NODELAY` on OkHttp sockets, as the other engines do by default.
+ * Without it, the HTTP/2 upload benchmark is about 20x slower on Linux CI and its allocations are unstable.
+ */
+private object TcpNoDelaySocketFactory : SocketFactory() {
+    private val delegate = getDefault()
+
+    override fun createSocket(): Socket = delegate.createSocket().noDelay()
+    override fun createSocket(host: String, port: Int): Socket = delegate.createSocket(host, port).noDelay()
+    override fun createSocket(host: String, port: Int, localHost: InetAddress, localPort: Int): Socket =
+        delegate.createSocket(host, port, localHost, localPort).noDelay()
+    override fun createSocket(host: InetAddress, port: Int): Socket = delegate.createSocket(host, port).noDelay()
+    override fun createSocket(address: InetAddress, port: Int, localAddress: InetAddress, localPort: Int): Socket =
+        delegate.createSocket(address, port, localAddress, localPort).noDelay()
+
+    private fun Socket.noDelay(): Socket = apply { tcpNoDelay = true }
 }
