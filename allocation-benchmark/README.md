@@ -86,7 +86,22 @@ updating baselines, and preparing release reports.
 For a failure, inspect the raw location deltas and call stacks before changing the baseline.
 [Known variations](known-variations.md) lists recognized measurement artifacts.
 
-For an intentional baseline update:
+### Record baselines on CI
+
+Commit baselines only from TeamCity builds. CI runs on Linux/x86_64, and some scenarios allocate differently on macOS/aarch64:
+
+| Report | Linux/x86_64 compared to macOS/aarch64 |
+|---|---|
+| `client/streamingRoundTrip[CIO]` | +5.6 to +6.8 KB, mostly `ByteChannel` suspensions |
+| `client/http2/streamingRoundTrip[Java]` | +10 to +23 KB |
+| `server/http2/fileResponse[Jetty]`, `server/http2/fileResponse[Tomcat]` | +1.4 to +1.9 KB, mostly `HeapByteBuffer` |
+
+These reports can therefore differ from the committed baseline in local runs without any code change.
+To evaluate a change locally, measure both Ktor versions on the same machine and compare the results with each other.
+
+### Record a local baseline
+
+For local comparisons only, don't commit the result:
 
 ```bash
 ./gradlew allocationTests -PallocationBaseline=release/3.x -PsaveReports=true

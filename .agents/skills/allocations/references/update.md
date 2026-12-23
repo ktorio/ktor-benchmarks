@@ -11,6 +11,8 @@ Choose the approach based on what the user provided — only ask if neither appl
 - User gave a TC build URL → Option B
 - User wants to test a local/unreleased build → Option A
 
+Commit baselines only from Option B. Local dumps, especially from macOS/aarch64, are for investigation: some scenarios allocate differently on the Linux/x86_64 CI agents. See [Record baselines on CI](../../../../allocation-benchmark/README.md#record-baselines-on-ci).
+
 ### Option A — Run locally
 
 Use when you want to benchmark a specific local Ktor build (e.g. an unreleased change). A Ktor version with a non-zero patch component selects the release baseline derived from its major version; a zero patch component is ambiguous, so ask for `main` or the applicable `release/MAJOR.x` explicitly.
@@ -124,7 +126,7 @@ If dumps were fetched via Option B (TeamCity), append the following line at the 
 
 ## Step 4 — Commit the updated baseline
 
-Copy the new dumps into the selected baseline, then commit:
+Make sure the dumps come from TeamCity (Option B), not from a local run. Copy them into the selected baseline, then commit:
 
 ```bash
 cp -r allocation-benchmark/build/allocations/. allocation-benchmark/allocations/BASELINE/
