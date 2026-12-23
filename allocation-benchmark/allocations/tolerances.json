@@ -34,6 +34,15 @@
         }
       }
     },
+    "client/http2/helloWorld[OkHttp]": {
+      "locations": {
+        "OkHttpEngine.kt": {
+          "knownVarianceBytes": 4096,
+          "reason": "Scheduler timing changes Okio segment-pool hit rate while OkHttp parses the request URL; observed up to +2034 bytes on CI.",
+          "reference": "allocation-benchmark/known-variations.md#okhttp-segment-pool-hit-rate"
+        }
+      }
+    },
     "client/helloWorld[OkHttp]": {
       "locations": {
         "OkHttpEngine.kt": {

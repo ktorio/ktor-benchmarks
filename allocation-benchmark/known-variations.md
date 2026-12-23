@@ -18,7 +18,7 @@ Keep the raw delta in reports even when it matches a known artifact. Investigate
 
 ## OkHttp segment-pool hit rate
 
-**Usually visible in:** `client/helloWorld[OkHttp]` and the OkHttp `streamingRoundTrip` reports, occasionally other OkHttp scenarios.
+**Usually visible in:** the OkHttp `helloWorld` and `streamingRoundTrip` reports (HTTP/1 and HTTP/2), occasionally other OkHttp scenarios.
 
 **Cause:** scheduler timing changes whether Okio segments and their backing arrays are reused or newly allocated. This appears in both response-body copying and request URL parsing.
 
@@ -62,7 +62,7 @@ Keep the raw delta in reports even when it matches a known artifact. Investigate
 
 Investigate as a regression when the increase comes from another stack, includes new allocation types, or does not satisfy the applicable pattern above.
 
-The configured `OkHttpEngine.kt` bounds for `client/helloWorld[OkHttp]` and both OkHttp `streamingRoundTrip` reports are stored in `allocations/tolerances.json`. Bounds are assertion policy, not permission to skip the call-site checks.
+The configured `OkHttpEngine.kt` bounds for the OkHttp `helloWorld` and `streamingRoundTrip` reports are stored in `allocations/tolerances.json`. Bounds are assertion policy, not permission to skip the call-site checks.
 
 ## `ByteChannel` suspension-path redistribution
 
