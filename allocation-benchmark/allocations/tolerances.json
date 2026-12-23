@@ -2,6 +2,15 @@
   "defaultAllowedIncreaseRatio": 0.015,
   "defaultMinimumAllowedIncreaseBytes": 64,
   "reports": {
+    "server/http2/jsonRoundTrip[Tomcat]": {
+      "locations": {
+        "ServletReader.kt": {
+          "knownVarianceBytes": 32768,
+          "reason": "Tomcat sometimes allocates the HTTP/2 stream input buffers (two arrays of the initial window size) inside setReadListener on the measured thread instead of on its own thread; observed up to +24316 bytes over the baseline.",
+          "reference": "allocation-benchmark/known-variations.md#tomcat-http2-stream-input-buffer"
+        }
+      }
+    },
     "client/helloWorld[OkHttp]": {
       "locations": {
         "OkHttpEngine.kt": {

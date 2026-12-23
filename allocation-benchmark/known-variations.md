@@ -150,6 +150,26 @@ Do not attribute a CIO delta to this artifact merely because several CIO files c
 
 This artifact is deterministic for a given classpath rather than scheduler volatility, but it describes benchmark-runtime growth rather than per-engine request processing.
 
+## Tomcat HTTP/2 stream input buffer
+
+**Usually visible in:** `server/http2/jsonRoundTrip[Tomcat]`, the only Tomcat HTTP/2 scenario that reads a request body.
+
+**Cause:** Tomcat creates a stream's input buffers lazily in `Stream.StreamInputBuffer.ensureBuffersExist()`: a `ByteBuffer.allocate(initialWindowSize)` and a `byte[initialWindowSize]`, about 64 KiB each. Ktor's `ServletReader.run` calls `input.setReadListener(this)`, which reaches `isReadyForRead()` and creates the buffers on the measured thread unless Tomcat's own thread has already created them while receiving the request body. Which thread wins depends on timing; the Ktor code on the path is unchanged.
+
+**Observable call-site pattern:**
+
+- `[B` allocations under `ServletReader.kt` `run` at the `setReadListener` line, with a per-request count that rounds to 0 because each occurrence is two large arrays spread over the whole measurement.
+- A matching small `java.nio.HeapByteBuffer` movement at the same stack.
+- Large spread between attempts. Observed: one occurrence in 300 requests locally (+437 bytes), and attempts of 34.84, 53.53 and 54.68 KB against a 30.93 KB baseline on CI build 472387.
+
+**Classify as this artifact only when:**
+
+1. Raw `_sites.json` shows the increase in `[B` at the `ServletReader.kt` `setReadListener` stack, with no other changed types beyond the paired `HeapByteBuffer`.
+2. The servlet reader and Tomcat versions did not change the read-listener path in the compared range.
+3. Other files in the report are checked against the default tolerance.
+
+The configured bound is in `allocations/tolerances.json`.
+
 ## Adding a known artifact
 
 Add an entry only after the pattern has recurred or a same-revision rerun has reversed/reproduced it. Document:
