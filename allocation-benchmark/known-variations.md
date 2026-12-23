@@ -18,7 +18,7 @@ Keep the raw delta in reports even when it matches a known artifact. Investigate
 
 ## OkHttp segment-pool hit rate
 
-**Usually visible in:** `client/helloWorld[OkHttp]`, occasionally other OkHttp scenarios.
+**Usually visible in:** `client/helloWorld[OkHttp]` and the OkHttp `streamingRoundTrip` reports, occasionally other OkHttp scenarios.
 
 **Cause:** scheduler timing changes whether Okio segments and their backing arrays are reused or newly allocated. This appears in both response-body copying and request URL parsing.
 
@@ -56,9 +56,13 @@ Keep the raw delta in reports even when it matches a known artifact. Investigate
 4. The compared production source did not change the URL-conversion path.
 5. Any deterministic OkHttp changes at other sites are accounted for separately.
 
+### Response-copy lock contention
+
+`java.util.concurrent.locks.AbstractQueuedSynchronizer$ExclusiveNode` allocations under the existing `OkHttpEngine.kt` response-copy lambda (`writeAvailable`) vary with contention on OkHttp's internal locks. Treat them as part of this artifact only when no other type changes at that stack.
+
 Investigate as a regression when the increase comes from another stack, includes new allocation types, or does not satisfy the applicable pattern above.
 
-The configured bound for `client/helloWorld[OkHttp] / OkHttpEngine.kt` is stored in `allocations/tolerances.json`. Bounds are assertion policy, not permission to skip the call-site checks.
+The configured `OkHttpEngine.kt` bounds for `client/helloWorld[OkHttp]` and both OkHttp `streamingRoundTrip` reports are stored in `allocations/tolerances.json`. Bounds are assertion policy, not permission to skip the call-site checks.
 
 ## `ByteChannel` suspension-path redistribution
 

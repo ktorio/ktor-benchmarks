@@ -8,6 +8,20 @@
           "knownVarianceBytes": 1536,
           "reason": "Producer/consumer timing changes how often DefaultTransform.copyTo and discard suspend on awaitContent/flush; observed up to +994 bytes locally and +605 bytes on CI at the same revision, about the size of the default tolerance for this report.",
           "reference": "allocation-benchmark/known-variations.md#bytechannel-suspension-path-redistribution"
+        },
+        "OkHttpEngine.kt": {
+          "knownVarianceBytes": 4096,
+          "reason": "Scheduler timing changes Okio segment-pool hit rate while OkHttp parses the request URL, and lock contention while the response body is copied; observed up to +1689 bytes on CI.",
+          "reference": "allocation-benchmark/known-variations.md#okhttp-segment-pool-hit-rate"
+        }
+      }
+    },
+    "client/http2/streamingRoundTrip[OkHttp]": {
+      "locations": {
+        "OkHttpEngine.kt": {
+          "knownVarianceBytes": 4096,
+          "reason": "Scheduler timing changes Okio segment-pool hit rate while OkHttp parses the request URL, and lock contention while the response body is copied; observed up to +1591 bytes on CI.",
+          "reference": "allocation-benchmark/known-variations.md#okhttp-segment-pool-hit-rate"
         }
       }
     },
