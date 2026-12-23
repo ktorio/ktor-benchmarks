@@ -3,13 +3,13 @@ package benchmarks.utils
 import java.lang.management.ManagementFactory
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TimeSource
 
 private const val MINIMUM_JIT_WARMUP_REQUEST_COUNT = 300
 private const val JIT_WARMUP_BATCH_SIZE = 50
 private const val REQUIRED_STABLE_COMPILATION_BATCH_COUNT = 3
-private val MAXIMUM_JIT_WARMUP_DURATION = 60.seconds
+private val MAXIMUM_JIT_WARMUP_DURATION = 2.minutes
 
 internal data class JitWarmupResult(
     val requestCount: Int,
