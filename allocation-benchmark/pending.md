@@ -31,8 +31,8 @@
 
 **Measurement notes**
 
-- Measured locally from Ktor `main` revision [`fbe0e560cc`](https://github.com/ktorio/ktor/commit/fbe0e560cc) published to Maven Local, with the same benchmark revision as the 3.6.3 release baseline: lowest of three attempts.
-- `client/streamingRoundTrip[OkHttp]` uses the median of three runs (36,934 / 37,028 / 37,495 bytes). It combines [`ByteChannel` suspension-path redistribution](known-variations.md#bytechannel-suspension-path-redistribution) with the [OkHttp segment-pool hit rate](known-variations.md#okhttp-segment-pool-hit-rate), and together they can move this 37 KB report by about the default 1.5% tolerance.
+- The tables and attributions compare local measurements (macOS arm64) of Ktor `main` revision [`fbe0e560cc`](https://github.com/ktorio/ktor/commit/fbe0e560cc) and 3.6.3 with the same benchmark revision: lowest of three attempts.
+- The committed `main` baseline uses Linux values from [TeamCity build 472387](https://ktor.teamcity.com/buildConfiguration/Ktor_AllocationTests/472387) for 48 reports, because some scenarios allocate differently on Linux: `client/streamingRoundTrip[CIO]` has about 20% more `ByteChannel` suspensions (+5.6 KB), and `server/http2/fileResponse[Jetty]` and `[Tomcat]` allocate +1,456 bytes of `HeapByteBuffer` on the TLS write path. Two reports keep local values: `client/http2/streamingRoundTrip[OkHttp]` (JIT warmup timed out on CI, so there is no dump) and `server/http2/jsonRoundTrip[Tomcat]` (all CI attempts include the [Tomcat HTTP/2 stream input buffer](known-variations.md#tomcat-http2-stream-input-buffer) variance, now covered by a tolerance).
 - `http2/helloWorld[OkHttp]` (−2.2 KB) and `http2/fileResponse[OkHttp]` (−3.7 KB) reverse Okio segment-pool misses recorded in the 3.6.3 baseline. The URL conversion code is unchanged.
 - Small additional savings: CIO sockets no longer allocate an `AtomicBoolean` (−16 bytes, [KTOR-10221 / #6061](https://github.com/ktorio/ktor/pull/6061)), and `SavedHttpCall` lost a field (−16 bytes, [KTOR-9729 / #5774](https://github.com/ktorio/ktor/pull/5774)).
 
