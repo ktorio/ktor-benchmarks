@@ -10,27 +10,20 @@ This repository contains benchmark tests for various Ktor performance metrics in
 
 ### [allocation-benchmark](allocation-benchmark/)
 
-Tests memory allocation on a given request to ensure Ktor maintains a low memory profile by avoiding erroneous allocations.
-
-**Tests:**
-- `ServerCallAllocationTest` - Measures memory allocated per request for server engines (Jetty, Tomcat, Netty, CIO)
-- `ClientCallAllocationTest` - Measures memory allocated per request for client engines (CIO, Apache, OkHttp, Java)
+Measures instrumented allocations per HTTP request and compares them with baselines saved for `main` and each `release/MAJOR.x` branch.
+Covers server engines (CIO, Jetty, Netty, Tomcat) and client engines (CIO, Apache 5, OkHttp, Java) over HTTP/1.1 and HTTP/2 (CIO: HTTP/1.1 only).
 
 **Running Tests:**
 ```bash
 cd allocation-benchmark
-./gradlew test                # Run allocation utility tests
 ./gradlew allocationTests     # Run all allocation tests
 ./gradlew serverTests         # Run only server allocation tests
 ./gradlew clientTests         # Run only client allocation tests
-./gradlew allocationTests -PsaveReports=true  # Generate new allocation baselines
 ./gradlew reportServer        # Start web server to view allocation reports
 ```
 
-**Viewing Reports:**
-After running `reportServer`, open your browser to view:
-- `previewClasses.html` - Largest memory consumers by type
-- `previewSites.html` - Code sites that allocate the most memory
+See [allocation-benchmark/README.md](allocation-benchmark/README.md) for baseline selection, baseline updates, and how measurement works.
+Release reports are in `allocation-benchmark/X.Y.Z.md`.
 
 **TeamCity:** [Allocation Tests](https://ktor.teamcity.com/buildConfiguration/Ktor_AllocationTests)
 
@@ -124,5 +117,5 @@ cd utils-benchmarks && ./gradlew jmh && cd ..
 ## Configuration
 
 - JVM arguments and benchmark parameters are configured in each subproject's `build.gradle.kts`
-- Allocation baselines are stored in `allocations/` directories
+- Allocation baselines are stored in `allocation-benchmark/allocations/*/` directories
 - JMH results may be output to CSV files in respective directories
