@@ -2,6 +2,15 @@
   "defaultAllowedIncreaseRatio": 0.015,
   "defaultMinimumAllowedIncreaseBytes": 64,
   "reports": {
+    "client/streamingRoundTrip[OkHttp]": {
+      "locations": {
+        "ByteChannel.kt": {
+          "knownVarianceBytes": 1536,
+          "reason": "Producer/consumer timing changes how often DefaultTransform.copyTo and discard suspend on awaitContent/flush; observed up to +994 bytes locally and +605 bytes on CI at the same revision, about the size of the default tolerance for this report.",
+          "reference": "allocation-benchmark/known-variations.md#bytechannel-suspension-path-redistribution"
+        }
+      }
+    },
     "server/http2/jsonRoundTrip[Tomcat]": {
       "locations": {
         "ServletReader.kt": {

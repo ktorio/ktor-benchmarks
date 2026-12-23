@@ -82,6 +82,8 @@ The configured bound for `client/helloWorld[OkHttp] / OkHttpEngine.kt` is stored
 
 A net `ByteChannel.kt` delta by itself is not enough. A new caller, a new continuation type, or changed channel source requires normal investigation.
 
+`client/streamingRoundTrip[OkHttp]` is small enough (about 35 KB) that this redistribution alone reaches the default tolerance, so its `ByteChannel.kt` bound is configured in `allocations/tolerances.json`.
+
 ## CIO socket-read and selector cadence
 
 **Usually visible in:** `client/fileResponse[CIO]`, `client/gzipDecodedResponse[CIO]`, and `client/streamingRoundTrip[CIO]`.

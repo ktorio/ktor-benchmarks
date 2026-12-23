@@ -44,6 +44,6 @@ class JitWarmupTest {
         }
 
         assertEquals(50, requestCount)
-        assertEquals("JIT compilation did not stabilize within 1m", failure.message)
+        assertEquals("JIT compilation did not stabilize within 2m", failure.message)
     }
 }
